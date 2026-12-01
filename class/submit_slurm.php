@@ -119,8 +119,11 @@ class submit_slurm extends jobsubmit
       {
          chdir( $this->data[ 'job' ][ 'directory' ] );
          $cluster = $this->execution_cluster();
-         if ( ! isset( $this->grid[ $cluster ] ) )
-            throw new InvalidArgumentException( "cluster $cluster is not configured" );
+         if ( ! isset( $this->grid[ $cluster ] ) ) {
+            $causes = $this->config_errors[ $cluster ] ?? $this->config_errors[ '' ] ?? [];
+            $detail = $causes ? ': ' . implode( '; ', $causes ) : '';
+            throw new InvalidArgumentException( "cluster $cluster is not configured" . $detail );
+         }
          $this->require_request_column();
 
          $logged = count( $this->message );

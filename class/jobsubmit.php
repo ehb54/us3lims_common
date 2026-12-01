@@ -10,7 +10,7 @@ class jobsubmit
    protected $data    = array();   ## Global parsed input
    protected $jobfile = "";        ## Global string
    protected $message = array();   ## Errors and other messages
-   protected $config_errors = array();   ## Configuration errors the constructor found
+   protected $config_errors = array();   ## Constructor errors keyed by cluster; empty key for host configuration
    protected $grid    = array();   ## Information about the clusters
    protected $xmlfile = "";        ## Base name of the experiment xml file
 
@@ -23,9 +23,9 @@ class jobsubmit
 
        ## anonymous error message function - local in scope
 
-       $error_msg = function( $msg ) {
+       $error_msg = function( $msg, $cluster = '' ) {
            $emsg = "ERROR: class/jobsubmit.php : $msg";
-           $this->config_errors[] = $msg;
+           $this->config_errors[ $cluster ][] = $msg;
            if ( PHP_SAPI === 'cli' )
                echo "$emsg<br>";
            error_log( $emsg );
@@ -161,7 +161,7 @@ class jobsubmit
            }
 
            if ( !is_array( $cluster_configuration[ $k ] ) ) {
-               $error_msg( "cluster configuration for cluster $k is not an array" );
+               $error_msg( "cluster configuration for cluster $k is not an array", $k );
                continue;
            }
 
@@ -178,7 +178,7 @@ class jobsubmit
                      : $reqkey
                      as $key ) {
                if ( !array_key_exists( $key, $v ) ) {
-                   $error_msg( "\$cluster_details for cluster $k is missing required key $key" );
+                   $error_msg( "\$cluster_details for cluster $k is missing required key $key", $k );
                    $ok = false;
                    continue;
                }

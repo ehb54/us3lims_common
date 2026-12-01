@@ -280,6 +280,8 @@ $default_local_cluster = 'us3iab-node0';
 ## Define cluster connection details and resource limits here.
 ## TODO marks a login, work directory or module setup that must be configured before activation.
 ## Set site logins, work directories and module commands in the deployed global_config.php.
+## Keep national entries inactive until the site supplies its values. During conversion,
+## uslims_upgrade.php preserves existing site values for fields marked TODO here.
 ## To bring an entry online, enable its matching gridctl status probe and verify
 ## that cluster_status.php has refreshed the cluster before selecting it.
 ## Instance cluster_config.php selects which clusters may be used; loaders

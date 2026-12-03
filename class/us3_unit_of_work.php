@@ -233,13 +233,10 @@ class us3_unit_of_work
    /** Locks an aggregate's root row, in the global order. Returns its row, or null when absent. */
    public function lock_root( $aggregate, $id )
    {
-      $root = $this->root_table( $aggregate );
-      $this->check_order( $aggregate, $id );
-      $res = mysqli_query( $this->link, "SELECT * FROM {$root['table']} WHERE "
-                                      . str_replace( '?', (string) (int) $id, $root[ 'predicate' ] ) . " FOR UPDATE" );
-      if ( ! $res )
-         throw new RuntimeException( mysqli_error( $this->link ), mysqli_errno( $this->link ) );
-      $row = mysqli_fetch_assoc( $res );
+      $st = $this->root_statement( $aggregate, $id, ' FOR UPDATE' );
+      $res = mysqli_stmt_get_result( $st );
+      $row = $res ? mysqli_fetch_assoc( $res ) : null;
+      mysqli_stmt_close( $st );
       return $row ?: null;
    }
 
@@ -253,11 +250,7 @@ class us3_unit_of_work
    /** Share-locks a referenced root, at its aggregate's place in the order. */
    public function share_lock( $aggregate, $id )
    {
-      $root = $this->root_table( $aggregate );
-      $this->check_order( $aggregate, $id );
-      if ( ! mysqli_query( $this->link, "SELECT 1 FROM {$root['table']} WHERE "
-                                      . str_replace( '?', (string) (int) $id, $root[ 'predicate' ] ) . " LOCK IN SHARE MODE" ) )
-         throw new RuntimeException( mysqli_error( $this->link ), mysqli_errno( $this->link ) );
+      mysqli_stmt_close( $this->root_statement( $aggregate, $id, ' LOCK IN SHARE MODE' ) );
    }
 
    /** Locks the aggregate and fails the unit of work with a conflict when it changed since $seen. */
@@ -491,6 +484,29 @@ class us3_unit_of_work
          if ( $r[ 'aggregate' ] === $aggregate )
             return $i;
       throw new us3_unit_of_work_refusal( "no aggregate $aggregate in the manifest" );
+   }
+
+   /** Runs the root-row select of an aggregate, with the id bound, in the global order. */
+   private function root_statement( $aggregate, $id, $lock )
+   {
+      $root = $this->root_table( $aggregate );
+      if ( ! preg_match( '/^[A-Za-z0-9_]+$/', $root[ 'table' ] ) )
+         throw new us3_unit_of_work_refusal( "bad table name in the manifest for $aggregate" );
+      $this->check_order( $aggregate, $id );
+      $st = mysqli_prepare( $this->link, "SELECT * FROM `{$root['table']}` WHERE {$root['predicate']}$lock" );
+      if ( ! $st )
+         throw new RuntimeException( mysqli_error( $this->link ), mysqli_errno( $this->link ) );
+      $n = substr_count( $root[ 'predicate' ], '?' );
+      $ids = array_fill( 0, $n, (int) $id );
+      if ( $n && ! mysqli_stmt_bind_param( $st, str_repeat( 'i', $n ), ...$ids ) )
+         throw new RuntimeException( mysqli_stmt_error( $st ), mysqli_stmt_errno( $st ) );
+      if ( ! mysqli_stmt_execute( $st ) )
+      {
+         $e = new RuntimeException( mysqli_stmt_error( $st ), mysqli_stmt_errno( $st ) );
+         mysqli_stmt_close( $st );
+         throw $e;
+      }
+      return $st;
    }
 
    private function root_table( $aggregate )

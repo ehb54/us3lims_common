@@ -154,9 +154,9 @@ overflow but not used. A pool with only national members needs `dispatch`.
 
 - **Instance:** the pool and every member must be in the instance's
   `$cluster_configuration` with `'active' => true`. That is `cluster_config.php`
-  in the instance, else in the site directory, else in `uslims3_newlims`. It is
-  not gridctl's `cluster_config.php`, which holds the status probes. A pool needs
-  no probe.
+  in the instance, else in the site directory, else in `uslims3_newlims`. A pool
+  needs no status probe; its members' `status_script` entries in `global_config.php`
+  are probed.
 - **Account:** level 2 or above, with the pool **and** its members in the
   account's cluster authorizations. A member marked `'localhost' => true` needs no
   entry.

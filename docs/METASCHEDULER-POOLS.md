@@ -76,7 +76,7 @@ A pool of one local cluster, `campus`.
    ];
    ```
 
-   For routine changes, edit the deployed entry or its later tier assignment. If you intentionally repeat a `--cluster-values` import, update the private file first so it agrees with the deployed tier.
+   For routine changes, edit the deployed entry or its later tier assignment.
 
 2. In the instance's `$cluster_configuration`, add `'pool' => [ 'active' => true ]`.
    `campus` must be active there too.
@@ -107,7 +107,7 @@ Two members with the same `controller` and `queue` are one destination, and the
 pool stays inactive. A `-gamc` entry on the host and queue of its plain entry is
 the usual case.
 
-The deployed `global_config.php` supplies the live tier. A private `--cluster-values` file is used only when an operator explicitly imports it. If the deployed tier and the import differ after a hand edit, the converter reports the conflict before applying it.
+The deployed `global_config.php` supplies the live tier. Change a tier by editing the deployed entry or its tier assignment; the upgrade script does not import or overwrite it.
 
 ### Pool entry
 

@@ -76,7 +76,7 @@ A pool of one local cluster, `campus`.
    ];
    ```
 
-   If a `--cluster-values` file manages `campus`, set its tier there instead.
+   For routine changes, edit the deployed entry or its later tier assignment.
 
 2. In the instance's `$cluster_configuration`, add `'pool' => [ 'active' => true ]`.
    `campus` must be active there too.
@@ -107,8 +107,7 @@ Two members with the same `controller` and `queue` are one destination, and the
 pool stays inactive. A `-gamc` entry on the host and queue of its plain entry is
 the usual case.
 
-Do not edit an entry that a `--cluster-values` file manages. Set `tier` in that
-file, with a version of `uslims_upgrade.php` that accepts it.
+The deployed `global_config.php` supplies the live tier. Change a tier by editing the deployed entry or its tier assignment; the upgrade script does not import or overwrite it.
 
 ### Pool entry
 
@@ -155,9 +154,9 @@ overflow but not used. A pool with only national members needs `dispatch`.
 
 - **Instance:** the pool and every member must be in the instance's
   `$cluster_configuration` with `'active' => true`. That is `cluster_config.php`
-  in the instance, else in the site directory, else in `uslims3_newlims`. It is
-  not gridctl's `cluster_config.php`, which holds the status probes. A pool needs
-  no probe.
+  in the instance, else in the site directory, else in `uslims3_newlims`. A pool
+  needs no status probe; its members' `status_script` entries in `global_config.php`
+  are probed.
 - **Account:** level 2 or above, with the pool **and** its members in the
   account's cluster authorizations. A member marked `'localhost' => true` needs no
   entry.

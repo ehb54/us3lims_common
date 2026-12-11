@@ -1,7 +1,7 @@
 <?php
 /* Cluster authorization shared by the web tier and the dispatch worker. The
  * worker has no PHP session, so it passes the person's current effective user
- * level and cluster list read fresh from the instance database. PHP 7.2 compatible. */
+ * level and cluster list read fresh from the instance database. */
 
 ## The 'localhost' cluster flag, parsed so a configured string 'false' is false.
 function dispatch_flag_is_true( $value )
@@ -42,15 +42,7 @@ function dispatch_cluster_authorization( $shortname, $userlevel, array $configur
    return array( 'authorized' => false, 'reason' => "cluster '$shortname' is not authorized for this account" );
 }
 
-/**
- * Current authority of one person, read fresh from the instance database
- * ($db) through its dispatch_person_authority procedure, so the level is the
- * effective one (groups included) and the account state comes with it:
- * array( 'userlevel' => int, 'clusters' => list, 'active' => bool ), where
- * 'active' means activated and enabled. null when the person no longer
- * exists, false when the database could not be asked (so a caller retries
- * instead of reading it as a revocation).
- */
+/** The person's current level, clusters and active flag from the instance database; null if gone, false if unreadable. */
 function dispatch_load_person_authorization( $link, $db, $person_id )
 {
    if ( ! preg_match( '/^[A-Za-z0-9_]+$/', $db ) ) {

@@ -59,8 +59,9 @@ logins and work directories out of public files.
   has to pass, which it does after the worker's next pass.
 
 - The heartbeat check in cron. The same section warns when no cron line runs it.
-  A host upgraded by hand needs the line that `uslims_upgrade.php` prints at the
-  end of its run.
+  `uslims_upgrade.php --apply` adds a missing line, commented out like the other
+  LIMS lines during the upgrade, so it comes back on with them. The us3lims-roles
+  play adds it on a host it builds.
 - At least one Slurm cluster that already works when it is chosen by name.
 
 While the tables are missing, the submit pages refuse a pool and submit nothing.

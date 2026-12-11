@@ -54,9 +54,9 @@ logins and work directories out of public files.
   php <instance>/tools/check_installation.php --deep
   ```
 
-  Until a pool is active the worker records no heartbeat, and the check says
-  none is expected. Run it again once the pool is active: the heartbeat then
-  has to pass, which it does after the worker's next pass.
+  With no active pool and no unfinished request, the checker reports that no
+  heartbeat is expected. Run it again once the pool is active: the heartbeat
+  then has to pass, which it does after the worker's next pass.
 
 - The heartbeat check in cron. The same section warns when no cron line runs it.
   `uslims_upgrade.php --apply` adds a missing line, commented out like the other

@@ -54,8 +54,13 @@ logins and work directories out of public files.
   php <instance>/tools/check_installation.php --deep
   ```
 
-- The heartbeat check in cron. A host upgraded by hand needs the line that
-  `uslims_upgrade.php` prints at the end of its run.
+  Until a pool is active the worker records no heartbeat, and the check says
+  none is expected. Run it again once the pool is active: the heartbeat then
+  has to pass, which it does after the worker's next pass.
+
+- The heartbeat check in cron. The same section warns when no cron line runs it.
+  A host upgraded by hand needs the line that `uslims_upgrade.php` prints at the
+  end of its run.
 - At least one Slurm cluster that already works when it is chosen by name.
 
 While the tables are missing, the submit pages refuse a pool and submit nothing.

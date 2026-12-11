@@ -523,6 +523,7 @@ fieldset#clusters td, fieldset#clusters th
 fieldset#clusters td.cluster
 {
   text-align : left;
+  white-space: nowrap;   /* keep each cluster name on one line */
 }
 
 fieldset#clusters tr.subheader th

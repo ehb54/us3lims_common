@@ -280,14 +280,15 @@ $default_local_cluster = 'us3iab-node0';
 ## Define cluster connection details and resource limits here.
 ## The national entries carry the community accounts' values, the same for every site: login,
 ## Slurm account (the allocation charged, #SBATCH --account), work area (workdir, in each
-## cluster's recommended filesystem) and module lines. Anvil's Slurm account is not set yet. A
-## remote job runs in <workdir>/ultrascan/<submitting host>/<database>-<request>, the host taken
-## from the instance's $org_site, and staging creates it, so every LIMS host shares a work area
-## without sharing a job directory. A site with its own account sets its own login, Slurm account
-## and workdir in the deployed global_config.php. Access still needs the login's SSH key set up
-## on the cluster by hand: keep national entries inactive until it is. TODO marks a value that
-## must be configured before activation. During conversion, uslims_upgrade.php preserves existing
-## site values for fields marked TODO here, and takes this template's value for the others.
+## cluster's recommended filesystem) and module lines. A remote job runs in
+## <workdir>/ultrascan/<submitting host>/<database>-<request>, the host taken from the instance's
+## $org_site, and staging creates it, so every LIMS host shares a work area without sharing a job
+## directory. A site with its own account sets its own login, Slurm account and workdir in the
+## deployed global_config.php. Access still needs the login's SSH key set up on the cluster by
+## hand: keep national entries inactive until it is. TODO marks a value that must be configured
+## before activation. During conversion, uslims_upgrade.php keeps an entry's own login, Slurm
+## account, workdir and module lines, writes this template's only where the entry has none (or a
+## TODO), and takes this template's partition and limits.
 ## This file alone defines a cluster, its status probe included: set 'active' => true to turn one on
 ## and verify that cluster_status.php has refreshed the cluster before selecting it.
 ## An instance's cluster_config.php only selects which clusters that instance may use; loaders
@@ -380,6 +381,7 @@ $cluster_details =
          ,'ppn'                => 32
          ,'ppbj'               => 32
          ,'maxproc'            => 32
+         ,'account'            => 'mcb070038'
          ,'mpi_launcher'       => 'mpirun'
          ,'env_script_lines'   => "module purge\nmodule load gcc/11.2.0\nmodule load openmpi/4.0.6\nexport PATH=/anvil/projects/x-mcb070039n/us3/cluster/bin:\$PATH\nexport LD_LIBRARY_PATH=/anvil/projects/x-mcb070039n/us3/cluster/lib:\$LD_LIBRARY_PATH\nexport UCX_LOG_LEVEL=error"
      ]
@@ -395,6 +397,7 @@ $cluster_details =
          ,'ppn'                => 32
          ,'ppbj'               => 32
          ,'maxproc'            => 32
+         ,'account'            => 'mcb070038'
          ,'sbatch_directives'  => [ '#SBATCH --mem-per-cpu=3000' ]
          ,'mpi_launcher'       => 'mpirun'
          ,'env_script_lines'   => "module purge\nmodule load gcc/11.2.0\nmodule load openmpi/4.0.6\nexport PATH=/anvil/projects/x-mcb070039n/us3/cluster/bin:\$PATH\nexport LD_LIBRARY_PATH=/anvil/projects/x-mcb070039n/us3/cluster/lib:\$LD_LIBRARY_PATH\nexport UCX_LOG_LEVEL=error"
@@ -411,6 +414,7 @@ $cluster_details =
          ,'ppn'                => 128
          ,'ppbj'               => 32
          ,'maxproc'            => 2048
+         ,'account'            => 'mcb070038'
          ,'pmg'                => true
          ,'pmgonly'            => true
          ,'mpi_launcher'       => 'mpirun'
@@ -428,6 +432,7 @@ $cluster_details =
          ,'ppn'                => 128
          ,'ppbj'               => 32
          ,'maxproc'            => 128
+         ,'account'            => 'mcb070038'
          ,'single_node'        => true
          ,'pmg'                => true
          ,'pmgonly'            => true

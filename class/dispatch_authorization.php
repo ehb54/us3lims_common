@@ -1,7 +1,7 @@
 <?php
 /* Cluster authorization shared by the web tier and the dispatch worker. The
- * worker has no PHP session, so it passes the person's current user level and
- * cluster list read fresh from the people table. PHP 7.2 compatible. */
+ * worker has no PHP session, so it passes the person's current effective user
+ * level and cluster list read fresh from the instance database. */
 
 ## The 'localhost' cluster flag, parsed so a configured string 'false' is false.
 function dispatch_flag_is_true( $value )
@@ -42,27 +42,37 @@ function dispatch_cluster_authorization( $shortname, $userlevel, array $configur
    return array( 'authorized' => false, 'reason' => "cluster '$shortname' is not authorized for this account" );
 }
 
-/**
- * Current user level and cluster list for one person, read fresh, or null
- * when the person no longer exists. $db is the instance database name.
- */
+/** The person's current level, clusters and active flag from the instance database; null if gone, false if unreadable. */
 function dispatch_load_person_authorization( $link, $db, $person_id )
 {
    if ( ! preg_match( '/^[A-Za-z0-9_]+$/', $db ) ) {
       return null;
    }
-   $stmt = mysqli_prepare( $link, "SELECT userlevel, clusterAuthorizations FROM `$db`.people WHERE personID = ?" );
-   if ( ! $stmt ) {
+   try {
+      $stmt = mysqli_prepare( $link, "CALL `$db`.dispatch_person_authority( ? )" );
+      if ( ! $stmt ) {
+         return false;
+      }
+      $id = (int) $person_id;
+      mysqli_stmt_bind_param( $stmt, 'i', $id );
+      if ( ! mysqli_stmt_execute( $stmt ) ) {
+         mysqli_stmt_close( $stmt );
+         return false;
+      }
+      $res = mysqli_stmt_get_result( $stmt );
+      $r = $res ? mysqli_fetch_assoc( $res ) : null;
+      while ( mysqli_stmt_more_results( $stmt ) && mysqli_stmt_next_result( $stmt ) ) {
+      }
+      mysqli_stmt_close( $stmt );
+   } catch ( Throwable $e ) {
+      return false;
+   }
+   if ( ! $r ) {
       return null;
    }
-   $id = (int) $person_id;
-   mysqli_stmt_bind_param( $stmt, 'i', $id );
-   mysqli_stmt_execute( $stmt );
-   mysqli_stmt_bind_result( $stmt, $level, $clusters );
-   $row = mysqli_stmt_fetch( $stmt ) ? array( 'userlevel' => (int) $level,
-                                             'clusters' => dispatch_person_clusters( $clusters ) ) : null;
-   mysqli_stmt_close( $stmt );
-   return $row;
+   return array( 'userlevel' => (int) $r[ 'effective_level' ],
+                 'clusters' => dispatch_person_clusters( $r[ 'clusterAuthorizations' ] ),
+                 'active' => (int) $r[ 'activated' ] === 1 && (int) $r[ 'account_enabled' ] === 1 );
 }
 
 ## Authorization of every member of a pool for one person: member => result.

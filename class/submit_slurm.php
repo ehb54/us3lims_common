@@ -119,8 +119,11 @@ class submit_slurm extends jobsubmit
       {
          chdir( $this->data[ 'job' ][ 'directory' ] );
          $cluster = $this->execution_cluster();
-         if ( ! isset( $this->grid[ $cluster ] ) )
-            throw new InvalidArgumentException( "cluster $cluster is not configured" );
+         if ( ! isset( $this->grid[ $cluster ] ) ) {
+            $causes = $this->config_errors[ $cluster ] ?? $this->config_errors[ '' ] ?? [];
+            $detail = $causes ? ': ' . implode( '; ', $causes ) : '';
+            throw new InvalidArgumentException( "cluster $cluster is not configured" . $detail );
+         }
          $this->require_request_column();
 
          $logged = count( $this->message );
@@ -180,7 +183,7 @@ class submit_slurm extends jobsubmit
          if ( $job_id === '' )
          {
             $this->message[] = "ERROR: submission configuration invalid: " . $error->getMessage();
-            $detail = implode( '; ', array_merge( array( $error->getMessage() ), $this->config_errors ) );
+            $detail = $error->getMessage();
             ## Raised before sbatch ran: nothing was submitted.
             if ( $this->submitOutcome === null )
                $this->submissionResult = $this->make_result( SUBMIT_NOT_ACCEPTED, 'configuration', $detail );
@@ -1797,7 +1800,7 @@ class submit_slurm extends jobsubmit
       if ( ! array_key_exists( 'env_script_lines', $cfg ) )
       {
          throw new UnexpectedValueException( "cluster has no env_script_lines in global_config.php"
-            . " (use '' if it needs none); run php ~us3/lims/database/utils/uslims_upgrade.php" );
+            . " (use '' if it needs none); add it to the cluster's entry in global_config.php" );
       }
       $block = trim( (string) $cfg[ 'env_script_lines' ] );
       return $block !== '' ? "\n" . $block . "\n\n" : "\n";

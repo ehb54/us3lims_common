@@ -285,8 +285,9 @@ $default_local_cluster = 'us3iab-node0';
 ## on each cluster, the same for every site; a site with its own account sets its own in the
 ## deployed global_config.php. Access still needs that login's SSH key set up on the cluster by
 ## hand. Keep national entries inactive until the site supplies its values. During conversion,
-## uslims_upgrade.php preserves existing site values for fields marked TODO here, and takes this
-## template's value for the others.
+## uslims_upgrade.php keeps an entry's own login, Slurm account, workdir and module lines, writes
+## this template's only where the entry has none (or a TODO), and takes this template's partition
+## and limits.
 ## This file alone defines a cluster, its status probe included: set 'active' => true to turn one on
 ## and verify that cluster_status.php has refreshed the cluster before selecting it.
 ## An instance's cluster_config.php only selects which clusters that instance may use; loaders

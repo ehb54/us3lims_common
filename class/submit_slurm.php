@@ -481,6 +481,17 @@ class submit_slurm extends jobsubmit
 
       $this->message[] = "stage_files: cluster=$cluster login=$login workdir=$workdir";
 
+      ## Without the submitting host, a remote job would share its directory with another LIMS
+      ## host's job of the same instance name and request number (ultrascan-tickets#1422).
+      if ( ! $this->is_local_entry( $cluster ) && $this->submit_host() === '' ) {
+         $site = (string) ( $GLOBALS[ 'org_site' ] ?? '' );
+         $this->message[] = "stage_files: no submitting host: the instance's \$org_site ('$site') has no host name"
+                          . " before its first '/', so this job's directory under the cluster's shared workdir"
+                          . " can't be told apart from another LIMS host's; set \$org_site in the instance's config.php";
+         $this->stage_error = 'work directory refused';
+         return false;
+      }
+
       ## The work directory and input name reach the cluster's shell and the job script unquoted.
       if ( ! preg_match( '#^[A-Za-z0-9._/-]+\z#', "$workdir/$tarfile" ) ) {
          $this->message[] = "stage_files: work directory or input name '$workdir/$tarfile' has characters other than"
@@ -1611,11 +1622,41 @@ class submit_slurm extends jobsubmit
    ## Private helpers
    ## -------------------------------------------------------------------------
 
-   ## Build the remote working directory path for this request
+   ## Build the remote working directory path for this request. On a remote cluster it is
+   ## <workdir>/ultrascan/<submitting host>/<database>-<request>: LIMS hosts that share a
+   ## cluster account and its work area then never share a job directory, since two hosts
+   ## can have instances of the same name (ultrascan-tickets#1422). A local entry
+   ## ('localhost' => true) keeps <workdir>/<database>-<request>. gridctl's cleanup.php reads
+   ## the directory back from the script's "cd" line (HPCAnalysisResult.jobfile).
    private function workdir( $cluster, $requestID )
    {
       $jobid = $this->data[ 'db' ][ 'name' ] . sprintf( "-%06d", $requestID );
-      return rtrim( $this->grid[ $cluster ][ 'workdir' ], '/' ) . '/' . $jobid;
+      $base  = rtrim( $this->grid[ $cluster ][ 'workdir' ], '/' );
+      if ( $this->is_local_entry( $cluster ) ) {
+         return "$base/$jobid";
+      }
+      return "$base/ultrascan/" . $this->submit_host() . "/$jobid";
+   }
+
+   ## Whether $cluster's entry says 'localhost' => true, read as remote_exec reads it (a string
+   ## 'false' is not local).
+   private function is_local_entry( $cluster )
+   {
+      return remote_exec::localhost_flag( $this->grid[ $cluster ][ 'localhost' ] ?? false );
+   }
+
+   ## The LIMS host this job is submitted from: the host part of the instance's $org_site
+   ## (config.php, "<host>/<instance>"). Every submission path has loaded that config: dbinst's
+   ## pages (lib/submit_result.php, also when gridctl's submitone.php drives them) and gridctl's
+   ## dispatchone.php. The job's gateway id is not used: submitone.php sets it to the cluster's
+   ## name. '' when $org_site is unset, still the template's placeholder, or not a host name.
+   private function submit_host()
+   {
+      $host = strtolower( explode( '/', (string) ( $GLOBALS[ 'org_site' ] ?? '' ), 2 )[ 0 ] );
+      if ( $host === '' || strpos( $host, 'change-me' ) !== false ) {
+         return '';
+      }
+      return preg_match( '/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?\z/', $host ) ? $host : '';
    }
 
    ## Build the input tar filename for this request

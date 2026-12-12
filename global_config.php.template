@@ -279,14 +279,15 @@ $default_local_cluster = 'us3iab-node0';
 
 ## Define cluster connection details and resource limits here.
 ## The national entries carry the community accounts' values, the same for every site: login,
-## work area (workdir, in each cluster's recommended filesystem) and module lines. A remote job
-## runs in <workdir>/ultrascan/<submitting host>/<database>-<request>, the host taken from the
-## instance's $org_site, and staging creates it, so every LIMS host shares a work area without
-## sharing a job directory. A site with its own account sets its own login and workdir in the
-## deployed global_config.php. Access still needs the login's SSH key set up on the cluster by
-## hand: keep national entries inactive until it is. TODO marks a value that must be configured
-## before activation. During conversion, uslims_upgrade.php preserves existing site values for
-## fields marked TODO here, and takes this template's value for the others.
+## Slurm account (the allocation charged, #SBATCH --account), work area (workdir, in each
+## cluster's recommended filesystem) and module lines. Anvil's Slurm account is not set yet. A
+## remote job runs in <workdir>/ultrascan/<submitting host>/<database>-<request>, the host taken
+## from the instance's $org_site, and staging creates it, so every LIMS host shares a work area
+## without sharing a job directory. A site with its own account sets its own login, Slurm account
+## and workdir in the deployed global_config.php. Access still needs the login's SSH key set up
+## on the cluster by hand: keep national entries inactive until it is. TODO marks a value that
+## must be configured before activation. During conversion, uslims_upgrade.php preserves existing
+## site values for fields marked TODO here, and takes this template's value for the others.
 ## This file alone defines a cluster, its status probe included: set 'active' => true to turn one on
 ## and verify that cluster_status.php has refreshed the cluster before selecting it.
 ## An instance's cluster_config.php only selects which clusters that instance may use; loaders
@@ -445,6 +446,7 @@ $cluster_details =
          ,'ppn'                => 32
          ,'ppbj'               => 32
          ,'maxproc'            => 32
+         ,'account'            => 'mcb210002p'
          ,'single_node'        => true
          ,'env_script_lines'   => "module purge\nmodule load openmpi/4.0.5-gcc10.2.0\nmodule use /jet/home/us3/bridges2/modulefiles\nmodule load ultrascan3/4.0\nexport UCX_LOG_LEVEL=error"
      ]
@@ -460,6 +462,7 @@ $cluster_details =
          ,'ppn'                => 128
          ,'ppbj'               => 32
          ,'maxproc'            => 1024
+         ,'account'            => 'mcb210002p'
          ,'pmg'                => true
          ,'pmgonly'            => true
          ,'env_script_lines'   => "module purge\nmodule load openmpi/4.0.5-gcc10.2.0\nmodule use /jet/home/us3/bridges2/modulefiles\nmodule load ultrascan3/4.0\nexport UCX_LOG_LEVEL=error"
@@ -480,6 +483,7 @@ $cluster_details =
          ,'ppn'                => 32
          ,'ppbj'               => 32
          ,'maxproc'            => 128
+         ,'account'            => 'uot111'
          ,'mpi_launcher'       => 'srun'
          ,'env_script_lines'   => "module purge\nmodule load cpu/0.17.3b\nmodule load gcc/10.2.0/npcyll4\nmodule load slurm/expanse/23.02.7\nmodule use /home/us3/expanse/modulefiles\nmodule load openmpi/4.1.1\nmodule load ultrascan3/4.0\nexport UCX_LOG_LEVEL=error\nexport SLURM_MPI_TYPE=pmi2"
      ]
@@ -496,6 +500,7 @@ $cluster_details =
          ,'ppn'                => 32
          ,'ppbj'               => 32
          ,'maxproc'            => 32
+         ,'account'            => 'uot111'
          ,'sbatch_directives'  => [ '#SBATCH --mem=500000M' ]
          ,'mpi_launcher'       => 'srun'
          ,'env_script_lines'   => "module purge\nmodule load cpu/0.17.3b\nmodule load gcc/10.2.0/npcyll4\nmodule load slurm/expanse/23.02.7\nmodule use /home/us3/expanse/modulefiles\nmodule load openmpi/4.1.1\nmodule load ultrascan3/4.0\nexport UCX_LOG_LEVEL=error\nexport SLURM_MPI_TYPE=pmi2"
@@ -513,6 +518,7 @@ $cluster_details =
          ,'ppn'                => 128
          ,'ppbj'               => 32
          ,'maxproc'            => 1024
+         ,'account'            => 'uot111'
          ,'pmg'                => true
          ,'pmgonly'            => true
          ,'mpi_launcher'       => 'srun'

@@ -379,7 +379,8 @@ class submit_slurm extends jobsubmit
     * Write instance and global tracking for an accepted job and attach its
     * monitor. Safe to repeat: rows already present are kept and the monitor's
     * own per-job lock refuses a second copy. $plan renders the job script when
-    * this process did not stage it (receipt recovery). Returns update_db().
+    * this process did not stage it (receipt recovery), in the directory the job was staged in,
+    * which the plan carries (candidate_plan()), not one worked out again. Returns update_db().
     */
    public function track_accepted( $job_id, $plan = null, ?array $host_clusters = null )
    {
@@ -400,8 +401,11 @@ class submit_slurm extends jobsubmit
             if ( ! isset( $this->grid[ $cluster ] ) )
                throw new UnexpectedValueException( "cluster $cluster is not in global_config.php's \$cluster_details" );
             $requestID = $this->data[ 'job' ][ 'requestID' ];
-            $this->write_slurm_script( $cluster, $requestID, $this->workdir( $cluster, $requestID ),
-                                       $this->tarfile(), $plan );
+            $workdir   = self::plan_job_directory( $plan );
+            if ( $workdir === '' )
+               $workdir = rtrim( $this->grid[ $cluster ][ 'workdir' ], '/' ) . '/' . $this->data[ 'db' ][ 'name' ]
+                        . sprintf( "-%06d", $requestID );
+            $this->write_slurm_script( $cluster, $requestID, $workdir, $this->tarfile(), $plan );
          }
          return $this->update_db();
       }
@@ -476,7 +480,9 @@ class submit_slurm extends jobsubmit
       $cluster   = $this->execution_cluster();
       $requestID = $this->data[ 'job' ][ 'requestID' ];
       $login     = $this->remote( $cluster )->login();
-      $workdir   = $this->workdir( $cluster, $requestID );
+      $workdir   = self::plan_job_directory( $this->frozenPlan );
+      if ( $workdir === '' )
+         $workdir = $this->workdir( $cluster, $requestID );
       $tarfile   = $this->tarfile();
 
       $this->message[] = "stage_files: cluster=$cluster login=$login workdir=$workdir";
@@ -1618,9 +1624,36 @@ class submit_slurm extends jobsubmit
       return $rx->run( $cmd, [ 'retries' => 0 ] );
    }
 
+   /**
+    * A plan to stage carries the directory the job is staged in. The plan is stored with the
+    * dispatch attempt (dispatch_attempt.planJson), so a fresh worker recovering an accepted
+    * attempt names the directory its job runs in even when the layout or the host's name has
+    * changed since (ultrascan-tickets#1422). A sizing-only plan carries none.
+    */
+   public function candidate_plan( $cluster, array $options = [] )
+   {
+      $plan      = parent::candidate_plan( $cluster, $options );
+      $requestID = $this->data[ 'job' ][ 'requestID' ] ?? null;
+      if ( ! empty( $plan[ 'ok' ] ) && empty( $options[ 'sizing_only' ] ) && $requestID !== null
+           && isset( $this->grid[ $cluster ][ 'workdir' ] ) )
+      {
+         $plan[ 'job_directory' ] = $this->workdir( $cluster, $requestID );
+         $plan[ 'hash' ]          = self::plan_hash( $plan );
+      }
+      return $plan;
+   }
+
    ## -------------------------------------------------------------------------
    ## Private helpers
    ## -------------------------------------------------------------------------
+
+   ## The directory a plan's job is staged in (candidate_plan()); '' for a plan made before plans
+   ## carried one, by code that staged every job in <workdir>/<database>-<request>.
+   private static function plan_job_directory( $plan )
+   {
+      $dir = is_array( $plan ) ? ( $plan[ 'job_directory' ] ?? '' ) : '';
+      return is_string( $dir ) ? $dir : '';
+   }
 
    ## Build the remote working directory path for this request. On a remote cluster it is
    ## <workdir>/ultrascan/<submitting host>/<database>-<request>: LIMS hosts that share a

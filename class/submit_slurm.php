@@ -404,7 +404,9 @@ class submit_slurm extends jobsubmit
             $requestID = $this->data[ 'job' ][ 'requestID' ];
             $workdir   = self::plan_job_directory( $plan );
             if ( $workdir === '' )
+            {
                $workdir = $this->staged_job_directory( $requestID );
+            }
             $this->write_slurm_script( $cluster, $requestID, $workdir, $this->tarfile(), $plan );
          }
          return $this->update_db();

@@ -278,16 +278,17 @@ $single_tenant_deployment = false;
 $default_local_cluster = 'us3iab-node0';
 
 ## Define cluster connection details and resource limits here.
-## TODO marks a value that must be configured before activation: the national entries' work
-## directories, which are per host (each request runs in <workdir>/<database>-<request>, so two
-## hosts on one account need different ones). Their logins, Slurm accounts (the allocation
-## charged, #SBATCH --account) and module lines are the community accounts' and their installs
-## on each cluster, the same for every site; a site with its own account sets its own in the
-## deployed global_config.php. Access still needs that login's SSH key set up on the cluster by
-## hand. Keep national entries inactive until the site supplies its values. During conversion,
-## uslims_upgrade.php keeps an entry's own login, Slurm account, workdir and module lines, writes
-## this template's only where the entry has none (or a TODO), and takes this template's partition
-## and limits.
+## The national entries carry the community accounts' values, the same for every site: login,
+## Slurm account (the allocation charged, #SBATCH --account), work area (workdir, in each
+## cluster's recommended filesystem) and module lines. A remote job runs in
+## <workdir>/ultrascan/<submitting host>/<database>-<request>, the host taken from the instance's
+## $org_site, and staging creates it, so every LIMS host shares a work area without sharing a job
+## directory. A site with its own account sets its own login, Slurm account and workdir in the
+## deployed global_config.php. Access still needs the login's SSH key set up on the cluster by
+## hand: keep national entries inactive until it is. TODO marks a value that must be configured
+## before activation. During conversion, uslims_upgrade.php keeps an entry's own login, Slurm
+## account, workdir and module lines, writes this template's only where the entry has none (or a
+## TODO), and takes this template's partition and limits.
 ## This file alone defines a cluster, its status probe included: set 'active' => true to turn one on
 ## and verify that cluster_status.php has refreshed the cluster before selecting it.
 ## An instance's cluster_config.php only selects which clusters that instance may use; loaders
@@ -368,12 +369,11 @@ $default_local_cluster = 'us3iab-node0';
 
 $cluster_details =
     [
-     ## Anvil: set the work directory before activation.
      'anvil' => [
          'active'              => false
          ,'name'               => 'anvil.rcac.purdue.edu'
          ,'login'              => 'x-us3@anvil.rcac.purdue.edu'
-         ,'workdir'            => '/TODO'
+         ,'workdir'            => '/anvil/projects/x-mcb070039n/us3'
          ,'sshport'            => 22
          ,'queue'              => 'shared'
          ,'status_script'      => 'us3lims_gridctl/status/slurm'
@@ -389,7 +389,7 @@ $cluster_details =
          'active'              => false
          ,'name'               => 'anvil.rcac.purdue.edu'
          ,'login'              => 'x-us3@anvil.rcac.purdue.edu'
-         ,'workdir'            => '/TODO'
+         ,'workdir'            => '/anvil/projects/x-mcb070039n/us3'
          ,'sshport'            => 22
          ,'queue'              => 'highmem'
          ,'status_script'      => 'us3lims_gridctl/status/slurm'
@@ -406,7 +406,7 @@ $cluster_details =
          'active'              => false
          ,'name'               => 'anvil.rcac.purdue.edu'
          ,'login'              => 'x-us3@anvil.rcac.purdue.edu'
-         ,'workdir'            => '/TODO'
+         ,'workdir'            => '/anvil/projects/x-mcb070039n/us3'
          ,'sshport'            => 22
          ,'queue'              => 'wholenode'
          ,'status_script'      => 'us3lims_gridctl/status/slurm'
@@ -424,7 +424,7 @@ $cluster_details =
          'active'              => false
          ,'name'               => 'anvil.rcac.purdue.edu'
          ,'login'              => 'x-us3@anvil.rcac.purdue.edu'
-         ,'workdir'            => '/TODO'
+         ,'workdir'            => '/anvil/projects/x-mcb070039n/us3'
          ,'sshport'            => 22
          ,'queue'              => 'highmem'
          ,'status_script'      => 'us3lims_gridctl/status/slurm'
@@ -439,12 +439,11 @@ $cluster_details =
          ,'mpi_launcher'       => 'mpirun'
          ,'env_script_lines'   => "module purge\nmodule load gcc/11.2.0\nmodule load openmpi/4.0.6\nexport PATH=/anvil/projects/x-mcb070039n/us3/cluster/bin:\$PATH\nexport LD_LIBRARY_PATH=/anvil/projects/x-mcb070039n/us3/cluster/lib:\$LD_LIBRARY_PATH\nexport UCX_LOG_LEVEL=error"
      ]
-     ## Bridges-2: set the work directory to the path prepared on the cluster before activation.
      ,'bridges2' => [
          'active'              => false
          ,'name'               => 'bridges2.psc.edu'
          ,'login'              => 'us3@bridges2.psc.edu'
-         ,'workdir'            => '/TODO'
+         ,'workdir'            => '/ocean/projects/mcb210002p/us3'
          ,'sshport'            => 22
          ,'queue'              => 'RM-shared'
          ,'status_script'      => 'us3lims_gridctl/status/slurm'
@@ -460,7 +459,7 @@ $cluster_details =
          'active'              => false
          ,'name'               => 'bridges2.psc.edu'
          ,'login'              => 'us3@bridges2.psc.edu'
-         ,'workdir'            => '/TODO'
+         ,'workdir'            => '/ocean/projects/mcb210002p/us3'
          ,'sshport'            => 22
          ,'queue'              => 'RM'
          ,'status_script'      => 'us3lims_gridctl/status/slurm'
@@ -474,14 +473,16 @@ $cluster_details =
          ,'env_script_lines'   => "module purge\nmodule load openmpi/4.0.5-gcc10.2.0\nmodule use /jet/home/us3/bridges2/modulefiles\nmodule load ultrascan3/4.0\nexport UCX_LOG_LEVEL=error"
      ]
      ## Expanse: preserve the module environment; module purge removes srun from PATH.
-     ## Set the work directory to the path prepared on the cluster before activation.
+     ## The work area is on Lustre, which only nodes with the lustre feature mount: a job without
+     ## --constraint=lustre lands on a node without it and fails (expanse-docs.sdsc.edu/storage).
      ,'expanse' => [
          'active'              => false
          ,'name'               => 'expanse.sdsc.edu'
          ,'login'              => 'us3@login.expanse.sdsc.edu'
-         ,'workdir'            => '/TODO'
+         ,'workdir'            => '/expanse/lustre/scratch/us3/temp_project'
          ,'sshport'            => 22
          ,'queue'              => 'shared'
+         ,'constraint'         => 'lustre'
          ,'status_script'      => 'us3lims_gridctl/status/slurm'
          ,'maxtime'            => 2880
          ,'ppn'                => 32
@@ -495,9 +496,10 @@ $cluster_details =
          'active'              => false
          ,'name'               => 'expanse.sdsc.edu'
          ,'login'              => 'us3@login.expanse.sdsc.edu'
-         ,'workdir'            => '/TODO'
+         ,'workdir'            => '/expanse/lustre/scratch/us3/temp_project'
          ,'sshport'            => 22
          ,'queue'              => 'large-shared'
+         ,'constraint'         => 'lustre'
          ,'status_script'      => 'us3lims_gridctl/status/slurm'
          ,'maxtime'            => 2880
          ,'ppn'                => 32
@@ -512,9 +514,10 @@ $cluster_details =
          'active'              => false
          ,'name'               => 'expanse.sdsc.edu'
          ,'login'              => 'us3@login.expanse.sdsc.edu'
-         ,'workdir'            => '/TODO'
+         ,'workdir'            => '/expanse/lustre/scratch/us3/temp_project'
          ,'sshport'            => 22
          ,'queue'              => 'compute'
+         ,'constraint'         => 'lustre'
          ,'status_script'      => 'us3lims_gridctl/status/slurm'
          ,'maxtime'            => 2880
          ,'ppn'                => 128

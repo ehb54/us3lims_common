@@ -380,7 +380,8 @@ class submit_slurm extends jobsubmit
     * monitor. Safe to repeat: rows already present are kept and the monitor's
     * own per-job lock refuses a second copy. $plan renders the job script when
     * this process did not stage it (receipt recovery), in the directory the job was staged in,
-    * which the plan carries (candidate_plan()), not one worked out again. Returns update_db().
+    * which the plan carries (candidate_plan()) or, for a plan made before plans carried it, the
+    * staged script names (staged_job_directory()); never one worked out again. Returns update_db().
     */
    public function track_accepted( $job_id, $plan = null, ?array $host_clusters = null )
    {
@@ -403,8 +404,7 @@ class submit_slurm extends jobsubmit
             $requestID = $this->data[ 'job' ][ 'requestID' ];
             $workdir   = self::plan_job_directory( $plan );
             if ( $workdir === '' )
-               $workdir = rtrim( $this->grid[ $cluster ][ 'workdir' ], '/' ) . '/' . $this->data[ 'db' ][ 'name' ]
-                        . sprintf( "-%06d", $requestID );
+               $workdir = $this->staged_job_directory( $requestID );
             $this->write_slurm_script( $cluster, $requestID, $workdir, $this->tarfile(), $plan );
          }
          return $this->update_db();
@@ -480,9 +480,7 @@ class submit_slurm extends jobsubmit
       $cluster   = $this->execution_cluster();
       $requestID = $this->data[ 'job' ][ 'requestID' ];
       $login     = $this->remote( $cluster )->login();
-      $workdir   = self::plan_job_directory( $this->frozenPlan );
-      if ( $workdir === '' )
-         $workdir = $this->workdir( $cluster, $requestID );
+      $workdir   = $this->job_directory( $cluster, $requestID );
       $tarfile   = $this->tarfile();
 
       $this->message[] = "stage_files: cluster=$cluster login=$login workdir=$workdir";
@@ -672,7 +670,7 @@ class submit_slurm extends jobsubmit
 
       $cluster   = $this->execution_cluster();
       $requestID = $this->data[ 'job' ][ 'requestID' ];
-      $workdir   = $this->workdir( $cluster, $requestID );
+      $workdir   = $this->job_directory( $cluster, $requestID );
 
       $submitResult = $this->attemptSubmit( $cluster, $workdir );
       $this->submitOutcome = $submitResult[ 'outcome' ];
@@ -1627,8 +1625,8 @@ class submit_slurm extends jobsubmit
    /**
     * A plan to stage carries the directory the job is staged in. The plan is stored with the
     * dispatch attempt (dispatch_attempt.planJson), so a fresh worker recovering an accepted
-    * attempt names the directory its job runs in even when the layout or the host's name has
-    * changed since (ultrascan-tickets#1422). A sizing-only plan carries none.
+    * attempt names the directory its job runs in even when the layout, the work area or the
+    * host's name has changed since (ultrascan-tickets#1422). A sizing-only plan carries none.
     */
    public function candidate_plan( $cluster, array $options = [] )
    {
@@ -1653,6 +1651,33 @@ class submit_slurm extends jobsubmit
    {
       $dir = is_array( $plan ) ? ( $plan[ 'job_directory' ] ?? '' ) : '';
       return is_string( $dir ) ? $dir : '';
+   }
+
+   ## The directory this job is staged and submitted in: the frozen plan's (stage_planned()), else the
+   ## one this host's configuration gives now (submit(), which stages without a frozen plan).
+   private function job_directory( $cluster, $requestID )
+   {
+      $dir = self::plan_job_directory( $this->frozenPlan );
+      return $dir !== '' ? $dir : $this->workdir( $cluster, $requestID );
+   }
+
+   ## The directory a job was staged in by code whose plans carried none (plan_job_directory()): the
+   ## last "cd" line of the us3.slurm that staging wrote in the request's directory, the rule gridctl's
+   ## cleanup.php reads the job script by. The work area or the layout may have changed since, so it is
+   ## never worked out again. Throws when that script is gone or names no directory for this request:
+   ## track_accepted() then reports that the job's tracking still needs to be restored.
+   private function staged_job_directory( $requestID )
+   {
+      $jobid  = $this->data[ 'db' ][ 'name' ] . sprintf( "-%06d", $requestID );
+      $script = is_file( 'us3.slurm' ) ? (string) file_get_contents( 'us3.slurm' ) : '';
+      $dir    = preg_match_all( '#^cd ([A-Za-z0-9._/-]+)$#m', $script, $m ) ? end( $m[ 1 ] ) : '';
+      if ( basename( $dir ) !== $jobid )
+      {
+         throw new UnexpectedValueException( "the directory request $requestID was staged in is unknown: "
+            . ( $script === '' ? 'its job script us3.slurm is not in ' . getcwd()
+                               : 'the us3.slurm in ' . getcwd() . " changes into no directory named $jobid" ) );
+      }
+      return $dir;
    }
 
    ## Build the remote working directory path for this request. On a remote cluster it is

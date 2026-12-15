@@ -776,7 +776,9 @@ fieldset#clusters { min-width: 0; box-sizing: border-box; }
   #content table.style1.gmp-summary { min-width: 0; }
   .action-grid { grid-template-columns: minmax(0, 1fr); }
   .action-grid input, .action-group input { min-height: 2.75rem; }
-  #content #clusters :is(td, th) { padding: .25em .4em; }
-  #clusters td.cluster { white-space: normal; overflow-wrap: anywhere; }
+  #clusters .table-scroll > table { width: 100%; min-width: 29rem; table-layout: fixed; }
+  #content #clusters :is(td, th) { padding: .25em .4em; font-size: .875rem; }
+  #clusters th:first-child { width: 24%; }
+  fieldset#clusters td.cluster { width: auto; white-space: normal; overflow-wrap: anywhere; }
   #content .run-details table.admin { display: block; max-width: 100%; overflow-x: auto; }
 }

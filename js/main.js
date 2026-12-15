@@ -299,3 +299,30 @@ document.addEventListener('submit', function(event) {
              + 'Please review the values and try again.' + detail );
     }
 });
+
+// Mark only links already rendered for the current account.
+document.addEventListener('DOMContentLoaded', function () {
+    const current = new URL(window.location.href);
+    const page = current.pathname.split('/').pop();
+    const parents = {
+        'queue_setup_2.php': 'queue_setup_1.php', 'queue_setup_3.php': 'queue_setup_1.php',
+        'edit_projects.php': 'view_projects.php', 'admin_edit_projects.php': 'admin_links.php',
+        'view_people_audit.php': 'admin_links.php', 'edit_users.php': 'admin_links.php',
+        'view_users.php': 'admin_links.php', 'edit_labs.php': 'admin_links.php',
+        '2DSA_2.php': '2DSA_1.php', '2DSA-CG_2.php': '2DSA-CG_1.php',
+        'GA_2.php': 'GA_1.php', 'GA_3.php': 'GA_1.php',
+        'DMGA_2.php': 'DMGA_1.php', 'PCSA_2.php': 'PCSA_1.php'
+    };
+    let parent;
+    for (const link of document.querySelectorAll('#sidebar a[href]')) {
+        const target = new URL(link.href);
+        if (target.origin !== current.origin) continue;
+        if (target.pathname === current.pathname &&
+            Array.from(target.searchParams).every(([key, value]) => current.searchParams.get(key) === value)) {
+            link.setAttribute('aria-current', 'page');
+            return;
+        }
+        if (parents[page] && target.pathname === new URL(parents[page], current).pathname) parent = link;
+    }
+    if (parent) parent.setAttribute('aria-current', 'location');
+});

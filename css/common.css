@@ -782,3 +782,23 @@ fieldset#clusters { min-width: 0; box-sizing: border-box; }
   fieldset#clusters td.cluster { width: auto; white-space: normal; overflow-wrap: anywhere; }
   #content .run-details table.admin { display: block; max-width: 100%; overflow-x: auto; }
 }
+
+/* Desktop work area shared by record, workflow and file views. */
+@media screen {
+  #content > h1.title, #sf_content > h1.title {
+    margin: 0 0 1rem;
+    padding-top: .875rem;
+    color: #303e40;
+  }
+}
+#sidebar a[aria-current] {
+  background: var(--lims-nav-hover);
+  box-shadow: inset 3px 0 var(--lims-nav-accent);
+  font-weight: bold;
+}
+#content .field-label { display: block; margin-bottom: .25rem; font-weight: bold; }
+#content .identifier-select { width: min(100%, 42rem); max-width: 100%; }
+#content .revision-actions { margin-top: 1rem; border-top: 1px solid #d9e1df; padding-top: .75rem; }
+#content .empty-result { border-left: 3px solid #9cb1aa; padding: .5rem .75rem; background: #f4f7f6; }
+.project-list th:first-child { width: 30%; }
+.project-list th:last-child { width: 20%; }

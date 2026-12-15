@@ -508,31 +508,31 @@ fieldset.option_value {
 }
 
 /* For the cluster lists when submitting jobs */
-fieldset#clusters
+fieldset:is(#clusters, .cluster-options)
 {
   margin-top : 1em;
 }
 
-fieldset#clusters legend
+fieldset:is(#clusters, .cluster-options) legend
 {
   font-size  : large;
   font-family: verdana, arial, helvetica, sans-serif;
 }
 
-fieldset#clusters td, fieldset#clusters th
+fieldset:is(#clusters, .cluster-options) td, fieldset:is(#clusters, .cluster-options) th
 {
   text-align : center;
   padding    : 0em 1.5em;
   font-size  : medium;
 }
 
-fieldset#clusters td.cluster
+fieldset:is(#clusters, .cluster-options) td.cluster
 {
   text-align : left;
   white-space: nowrap;   /* keep each cluster name on one line */
 }
 
-fieldset#clusters tr.subheader th
+fieldset:is(#clusters, .cluster-options) tr.subheader th
 {
   font-size  : x-small;
 }
@@ -756,17 +756,27 @@ fieldset#clusters tr.subheader th
   #content :is(table.style1, .summary_table) { display: block; max-width: 100%; overflow-x: auto; }
 }
 
-.action-group, .field-pair { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.action-group { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+/* A label may precede or follow its control. Keep each pair together in inline rows. */
+.field-pair {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  gap: .5rem;
+  vertical-align: middle;
+}
+.field-pair + .field-pair { margin-inline-start: .5rem; }
+.field-pair > :is(input[type=checkbox], input[type=radio]) { margin-inline: 0; }
 .action-grid {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem;
   max-width: 42rem;
 }
 .action-grid input { width: 100%; white-space: normal; }
 .table-scroll { max-width: 100%; overflow-x: auto; }
-#clusters .wait-short { color: var(--status-green); }
-#clusters .wait-medium { color: var(--status-amber); }
-#clusters .wait-long { color: var(--status-red); }
-fieldset#clusters { min-width: 0; box-sizing: border-box; }
+:is(#clusters, .cluster-options) .wait-short { color: var(--status-green); }
+:is(#clusters, .cluster-options) .wait-medium { color: var(--status-amber); }
+:is(#clusters, .cluster-options) .wait-long { color: var(--status-red); }
+fieldset:is(#clusters, .cluster-options) { min-width: 0; box-sizing: border-box; }
 #content pre.xml-document { white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; }
 @media screen and (max-width: 600px) {
   #sidebar:has(> h4):has(> a) {
@@ -776,16 +786,16 @@ fieldset#clusters { min-width: 0; box-sizing: border-box; }
   #content table.style1.gmp-summary { min-width: 0; }
   .action-grid { grid-template-columns: minmax(0, 1fr); }
   .action-grid input, .action-group input { min-height: 2.75rem; }
-  #clusters .table-scroll > table { width: 100%; min-width: 29rem; table-layout: fixed; }
-  #content #clusters :is(td, th) { padding: .25em .4em; font-size: .875rem; }
-  #clusters th:first-child { width: 24%; }
-  fieldset#clusters td.cluster { width: auto; white-space: normal; overflow-wrap: anywhere; }
+  :is(#clusters, .cluster-options) .table-scroll > table { width: 100%; min-width: 29rem; table-layout: fixed; }
+  #content :is(#clusters, .cluster-options) :is(td, th) { padding: .25em .4em; font-size: .875rem; }
+  :is(#clusters, .cluster-options) th:first-child { width: 24%; }
+  fieldset:is(#clusters, .cluster-options) td.cluster { width: auto; white-space: normal; overflow-wrap: anywhere; }
   #content .run-details table.admin { display: block; max-width: 100%; overflow-x: auto; }
 }
 
 /* Desktop work area shared by record, workflow and file views. */
 @media screen {
-  #content > h1.title, #sf_content > h1.title {
+  #content > h1.title {
     margin: 0 0 1rem;
     padding-top: .875rem;
     color: #303e40;

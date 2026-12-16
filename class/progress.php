@@ -9,7 +9,10 @@ function submit_progress( $msg )
 
   if ( ! $styled )
   {
-    echo "<link rel='stylesheet' type='text/css' href='css/common.css' />\n";
+    // The progress response starts before the result header. Set standards mode now.
+    echo "<!DOCTYPE html>\n";
+    echo "<link rel='stylesheet' type='text/css' href='/common/css/common.css' />\n";
+    define( 'USLIMS_PROGRESS_DOCUMENT_STARTED', true );
     $styled = true;
   }
 

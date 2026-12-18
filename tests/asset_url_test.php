@@ -85,7 +85,7 @@ $common = $root . '/common';
 copy( dirname( __DIR__ ) . '/asset_url.php', $common . '/asset_url.php' );
 file_put_contents( $common . '/css/common.css', 'body {}' );
 make_checkout( $common, COMMON_A );
-require $common . '/asset_url.php';
+require_once $common . '/asset_url.php';
 
 $page = $root . '/page';
 make_checkout( $page, PAGE_A );

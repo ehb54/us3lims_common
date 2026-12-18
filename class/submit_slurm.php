@@ -1864,7 +1864,7 @@ class submit_slurm extends jobsubmit
    }
 
    ## Walltime precedence: usemaxtime, wall_override, then maxwall() * 3.
-   ## Clamp estimates and overrides to maxtime; zero means unlimited.
+   ## Only positive maxtime values cap estimates and overrides.
    ## The #SBATCH lines for a plan, in submission order. Real submission and
    ## sbatch --test-only assessment both render from this, so they agree.
    public static function plan_directives( array $plan, $requestID, $workdir )

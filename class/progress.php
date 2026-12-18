@@ -11,7 +11,9 @@ function submit_progress( $msg )
   {
     // The progress response starts before the result header. Set standards mode now.
     echo "<!DOCTYPE html>\n";
-    echo "<link rel='stylesheet' type='text/css' href='/common/css/common.css' />\n";
+    require_once dirname( __DIR__ ) . '/asset_url.php';
+    foreach ( array( '/common/css/utilities.css', '/common/css/common.css' ) as $css )
+      echo "<link rel='stylesheet' type='text/css' href='" . us3lims_asset_url( $css, getcwd() ) . "' />\n";
     define( 'USLIMS_PROGRESS_DOCUMENT_STARTED', true );
     $styled = true;
   }

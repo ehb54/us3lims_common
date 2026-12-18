@@ -26,22 +26,34 @@ if ( !function_exists( 'us3lims_asset_url' ) )
       // A worktree or submodule: ".git" names the real git directory.
       $line = @file_get_contents( $dotgit );
       if ( $line === false || !preg_match( '/^gitdir:\s*(.+?)\s*$/m', $line, $m ) )
+      {
         return null;
+      }
       $gitdir = $m[1][0] === '/' ? $m[1] : $dir . '/' . $m[1];
     }
     else if ( is_dir( $dotgit ) )
+    {
       $gitdir = $dotgit;
+    }
     else
+    {
       return null;
+    }
 
     $head = @file_get_contents( $gitdir . '/HEAD' );
     if ( $head === false )
+    {
       return null;
+    }
     $head = trim( $head );
     if ( preg_match( '/^[0-9a-f]{40}$/', $head ) )
+    {
       return $head;
+    }
     if ( !preg_match( '#^ref:\s*(refs/\S+)$#', $head, $m ) )
+    {
       return null;
+    }
     $ref = $m[1];
 
     // A worktree keeps its branches in the main repository's git directory.
@@ -57,14 +69,18 @@ if ( !function_exists( 'us3lims_asset_url' ) )
     {
       $loose = @file_get_contents( $base . '/' . $ref );
       if ( $loose !== false && preg_match( '/^[0-9a-f]{40}$/', trim( $loose ) ) )
+      {
         return trim( $loose );
+      }
     }
 
     $packed = @file( $shared . '/packed-refs', FILE_IGNORE_NEW_LINES );
     foreach ( $packed === false ? array() : $packed as $line )
     {
       if ( preg_match( '/^([0-9a-f]{40}) (\S+)$/', $line, $m ) && $m[2] === $ref )
+      {
         return $m[1];
+      }
     }
     return null;
   }
@@ -84,7 +100,9 @@ if ( !function_exists( 'us3lims_asset_url' ) )
     }
     $id = $checkout_dir . "\n" . $secret_file;
     if ( array_key_exists( $id, $keys ) )
+    {
       return $keys[ $id ];
+    }
 
     $page   = us3lims_git_commit( $checkout_dir );
     $common = us3lims_git_commit( __DIR__ );
@@ -104,21 +122,31 @@ if ( !function_exists( 'us3lims_asset_url' ) )
   {
     $path = parse_url( $url, PHP_URL_PATH );
     if ( !is_string( $path ) || $path === '' || preg_match( '#^([a-z][a-z0-9+.-]*:|//)#i', $url ) )
+    {
       return $url;
+    }
 
     if ( strpos( $path, '/common/' ) === 0 )
+    {
       $file = __DIR__ . '/' . substr( $path, strlen( '/common/' ) );
+    }
     else if ( $path[0] !== '/' )
+    {
       $file = rtrim( $checkout_dir, '/' ) . '/' . $path;
+    }
     else
+    {
       return $url;
+    }
 
     $key = us3lims_asset_key( $checkout_dir, $secret_file );
     if ( $key === null )
     {
       $mtime = @filemtime( $file );
       if ( $mtime === false )
+      {
         return $url;
+      }
       $key = (string) $mtime;
     }
     return $url . ( strpos( $url, '?' ) === false ? '?' : '&' ) . 'v=' . $key;

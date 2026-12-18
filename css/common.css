@@ -12,6 +12,7 @@
  *   #C7BA99 light brown
  */
 
+/* Stays until every header links utilities.css itself. */
 @import url("utilities.css");
 
 body {

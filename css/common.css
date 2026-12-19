@@ -12,6 +12,7 @@
  *   #C7BA99 light brown
  */
 
+/* Stays until every header links utilities.css itself. */
 @import url("utilities.css");
 
 body {
@@ -173,8 +174,14 @@ a.block:hover {
   display               : none;
 }
 
-/* Shared navigation colors, drawn from the dark banner and its teal lettering. */
+/* Shared status and navigation colours. */
 :root {
+  --status-green: #1d7a46;
+  --status-blue: #2b5ea7;
+  --status-red: #b42318;
+  --status-grey: #5a6672;
+  --status-amber: #805800;
+  --status-violet: #63458a;
   --lims-nav-surface: #262b2c;
   --lims-nav-rule: #485052;
   --lims-nav-hover: #384443;
@@ -502,30 +509,31 @@ fieldset.option_value {
 }
 
 /* For the cluster lists when submitting jobs */
-fieldset#clusters
+fieldset:is(#clusters, .cluster-options)
 {
   margin-top : 1em;
 }
 
-fieldset#clusters legend
+fieldset:is(#clusters, .cluster-options) legend
 {
   font-size  : large;
   font-family: verdana, arial, helvetica, sans-serif;
 }
 
-fieldset#clusters td, fieldset#clusters th
+fieldset:is(#clusters, .cluster-options) td, fieldset:is(#clusters, .cluster-options) th
 {
   text-align : center;
   padding    : 0em 1.5em;
   font-size  : medium;
 }
 
-fieldset#clusters td.cluster
+fieldset:is(#clusters, .cluster-options) td.cluster
 {
   text-align : left;
+  white-space: nowrap;   /* keep each cluster name on one line */
 }
 
-fieldset#clusters tr.subheader th
+fieldset:is(#clusters, .cluster-options) tr.subheader th
 {
   font-size  : x-small;
 }
@@ -615,11 +623,23 @@ fieldset#clusters tr.subheader th
 #content.plugin-settings .plugin-danger { border-top: 2px solid #b57870; padding-top: .5em; }
 #content.plugin-settings input[name=remove_license] { color: #812e27; }
 
-/* Optional GMP views use the same status colors as the queue and user audit. */
-#content .gmp-status-completed, #content .gmp-status-approve { background: #daf0e4; color: #205c3a; }
-#content .gmp-status-partial { background: #e3ebf7; color: #304e7a; }
-#content .gmp-status-not-started, #content .gmp-status-not-signed { background: #faf1d7; color: #694b0f; }
-#content .gmp-status-reject { background: #f9e3df; color: #80372f; }
+/* Keep status words visible. Each workflow assigns meaning to the palette. */
+.queue-status, .queue_job, .cluster-status { --status-fill: var(--status-grey); }
+.queue-status.running, .queue_job.running, .cluster-status.up { --status-fill: var(--status-green); }
+.queue-status.queued, .queue_job.queued { --status-fill: var(--status-blue); }
+:is(.queue-status, .queue_job):is(.failed, .aborted, .canceled), .cluster-status.down { --status-fill: var(--status-red); }
+.cluster-status.warn { --status-fill: var(--status-amber); }
+.cluster-status.draining { --status-fill: var(--status-violet); }
+#content :is(.queue-status, .cluster-status) {
+  display: inline-block; box-sizing: border-box; padding: .15em .6em;
+  border-radius: 4px; background: var(--status-fill); color: white;
+  font-weight: bold; text-align: center;
+}
+#content .queue-status { min-width: 7em; }
+#content .gmp-status-completed, #content .gmp-status-approve { background: var(--status-green); color: white; }
+#content .gmp-status-partial { background: var(--status-blue); color: white; }
+#content .gmp-status-not-started, #content .gmp-status-not-signed { background: var(--status-amber); color: white; }
+#content .gmp-status-reject { background: var(--status-red); color: white; }
 #content.plugin-settings section:has(table) h3 {
   border-inline-start: 4px solid #387870;
   background: #e8f0ee; color: #25483f; padding: .45em .7em;
@@ -681,10 +701,10 @@ fieldset#clusters tr.subheader th
 #content :is(input[type=submit], input[type=button], input[type=reset], button):disabled {
   opacity: .6; cursor: not-allowed;
 }
-#content input[type=submit][name=update], #content.account-page input[type=submit] {
+#content input.action-primary, #content input[type=submit][name=update], #content.account-page input[type=submit] {
   background: #176b60; border-color: #176b60; color: #fff;
 }
-#content input[type=submit][name=update]:hover, #content.account-page input[type=submit]:hover { background: #11554c; }
+#content input.action-primary:hover, #content input[type=submit][name=update]:hover, #content.account-page input[type=submit]:hover { background: #11554c; }
 #content a { color: #176b60; }
 #content a:visited { color: #4c6078; }
 #content a:focus-visible, #content :is(input, select, textarea, button):focus-visible {
@@ -722,10 +742,10 @@ fieldset#clusters tr.subheader th
 #content:is(.record-page, .project-page, .operations-page, .diagnostic-page) table.style1 :is(td, th) {
   padding: .5em .65em; vertical-align: top;
 }
-#content:is(.record-page, .project-page) input[name=delete] {
+#content input.action-danger, #content:is(.record-page, .project-page) input[name=delete] {
   color: #812e27; border-color: #c99c96; background: #fff8f7;
 }
-#content:is(.record-page, .project-page) input[name=delete]:hover { background: #f9e3df; }
+#content input.action-danger:hover, #content:is(.record-page, .project-page) input[name=delete]:hover { background: #f9e3df; }
 #content.workflow-page fieldset { border-radius: 4px; }
 #content.workflow-page legend { font-size: 1.05em; }
 @media screen and (max-width: 600px) {
@@ -736,3 +756,60 @@ fieldset#clusters tr.subheader th
   #globalnav > ul.level1 > li { flex: 1 1 33.333%; }
   #content :is(table.style1, .summary_table) { display: block; max-width: 100%; overflow-x: auto; }
 }
+
+.action-group { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+/* A label may precede or follow its control. Keep each pair together in inline rows. */
+.field-pair {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  gap: .5rem;
+  vertical-align: middle;
+}
+.field-pair + .field-pair { margin-inline-start: .5rem; }
+.field-pair > :is(input[type=checkbox], input[type=radio]) { margin-inline: 0; }
+.action-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem;
+  max-width: 42rem;
+}
+.action-grid input { width: 100%; white-space: normal; }
+.table-scroll { max-width: 100%; overflow-x: auto; }
+:is(#clusters, .cluster-options) .wait-short { color: var(--status-green); }
+:is(#clusters, .cluster-options) .wait-medium { color: var(--status-amber); }
+:is(#clusters, .cluster-options) .wait-long { color: var(--status-red); }
+fieldset:is(#clusters, .cluster-options) { min-width: 0; box-sizing: border-box; }
+#content pre.xml-document { white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; }
+@media screen and (max-width: 600px) {
+  #sidebar:has(> h4):has(> a) {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .15rem .5rem;
+  }
+  #sidebar > h4 { grid-column: 1 / -1; }
+  #content table.style1.gmp-summary { min-width: 0; }
+  .action-grid { grid-template-columns: minmax(0, 1fr); }
+  .action-grid input, .action-group input { min-height: 2.75rem; }
+  :is(#clusters, .cluster-options) .table-scroll > table { width: 100%; min-width: 29rem; table-layout: fixed; }
+  #content :is(#clusters, .cluster-options) :is(td, th) { padding: .25em .4em; font-size: .875rem; }
+  :is(#clusters, .cluster-options) th:first-child { width: 24%; }
+  fieldset:is(#clusters, .cluster-options) td.cluster { width: auto; white-space: normal; overflow-wrap: anywhere; }
+  #content .run-details table.admin { display: block; max-width: 100%; overflow-x: auto; }
+}
+
+/* Desktop work area shared by record, workflow and file views. */
+@media screen {
+  #content > h1.title {
+    margin: 0 0 1rem;
+    padding-top: .875rem;
+    color: #303e40;
+  }
+}
+#sidebar a[aria-current] {
+  background: var(--lims-nav-hover);
+  box-shadow: inset 3px 0 var(--lims-nav-accent);
+  font-weight: bold;
+}
+#content .field-label { display: block; margin-bottom: .25rem; font-weight: bold; }
+#content .identifier-select { width: min(100%, 42rem); max-width: 100%; }
+#content .revision-actions { margin-top: 1rem; border-top: 1px solid #d9e1df; padding-top: .75rem; }
+#content .empty-result { border-left: 3px solid #9cb1aa; padding: .5rem .75rem; background: #f4f7f6; }
+.project-list th:first-child { width: 30%; }
+.project-list th:last-child { width: 20%; }

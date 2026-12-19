@@ -380,7 +380,9 @@ class submit_slurm extends jobsubmit
     * Write instance and global tracking for an accepted job and attach its
     * monitor. Safe to repeat: rows already present are kept and the monitor's
     * own per-job lock refuses a second copy. $plan renders the job script when
-    * this process did not stage it (receipt recovery). Returns update_db().
+    * this process did not stage it (receipt recovery), in the directory the job was staged in,
+    * which the plan carries (candidate_plan()) or, for a plan made before plans carried it, the
+    * staged script names (staged_job_directory()); never one worked out again. Returns update_db().
     */
    public function track_accepted( $job_id, $plan = null, ?array $host_clusters = null )
    {
@@ -401,8 +403,12 @@ class submit_slurm extends jobsubmit
             if ( ! isset( $this->grid[ $cluster ] ) )
                throw new UnexpectedValueException( "cluster $cluster is not in global_config.php's \$cluster_details" );
             $requestID = $this->data[ 'job' ][ 'requestID' ];
-            $this->write_slurm_script( $cluster, $requestID, $this->workdir( $cluster, $requestID ),
-                                       $this->tarfile(), $plan );
+            $workdir   = self::plan_job_directory( $plan );
+            if ( $workdir === '' )
+            {
+               $workdir = $this->staged_job_directory( $requestID );
+            }
+            $this->write_slurm_script( $cluster, $requestID, $workdir, $this->tarfile(), $plan );
          }
          return $this->update_db();
       }
@@ -477,10 +483,21 @@ class submit_slurm extends jobsubmit
       $cluster   = $this->execution_cluster();
       $requestID = $this->data[ 'job' ][ 'requestID' ];
       $login     = $this->remote( $cluster )->login();
-      $workdir   = $this->workdir( $cluster, $requestID );
+      $workdir   = $this->job_directory( $cluster, $requestID );
       $tarfile   = $this->tarfile();
 
       $this->message[] = "stage_files: cluster=$cluster login=$login workdir=$workdir";
+
+      ## Without the submitting host, a remote job would share its directory with another LIMS
+      ## host's job of the same instance name and request number (ultrascan-tickets#1422).
+      if ( ! $this->is_local_entry( $cluster ) && $this->submit_host() === '' ) {
+         $site = (string) ( $GLOBALS[ 'org_site' ] ?? '' );
+         $this->message[] = "stage_files: no submitting host: the instance's \$org_site ('$site') has no host name"
+                          . " before its first '/', so this job's directory under the cluster's shared workdir"
+                          . " can't be told apart from another LIMS host's; set \$org_site in the instance's config.php";
+         $this->stage_error = 'work directory refused';
+         return false;
+      }
 
       ## The work directory and input name reach the cluster's shell and the job script unquoted.
       if ( ! preg_match( '#^[A-Za-z0-9._/-]+\z#', "$workdir/$tarfile" ) ) {
@@ -656,7 +673,7 @@ class submit_slurm extends jobsubmit
 
       $cluster   = $this->execution_cluster();
       $requestID = $this->data[ 'job' ][ 'requestID' ];
-      $workdir   = $this->workdir( $cluster, $requestID );
+      $workdir   = $this->job_directory( $cluster, $requestID );
 
       $submitResult = $this->attemptSubmit( $cluster, $workdir );
       $this->submitOutcome = $submitResult[ 'outcome' ];
@@ -1689,15 +1706,99 @@ class submit_slurm extends jobsubmit
       return $rx->run( $cmd, [ 'retries' => 0 ] );
    }
 
+   /**
+    * A plan to stage carries the directory the job is staged in. The plan is stored with the
+    * dispatch attempt (dispatch_attempt.planJson), so a fresh worker recovering an accepted
+    * attempt names the directory its job runs in even when the layout, the work area or the
+    * host's name has changed since (ultrascan-tickets#1422). A sizing-only plan carries none.
+    */
+   public function candidate_plan( $cluster, array $options = [] )
+   {
+      $plan      = parent::candidate_plan( $cluster, $options );
+      $requestID = $this->data[ 'job' ][ 'requestID' ] ?? null;
+      if ( ! empty( $plan[ 'ok' ] ) && empty( $options[ 'sizing_only' ] ) && $requestID !== null
+           && isset( $this->grid[ $cluster ][ 'workdir' ] ) )
+      {
+         $plan[ 'job_directory' ] = $this->workdir( $cluster, $requestID );
+         $plan[ 'hash' ]          = self::plan_hash( $plan );
+      }
+      return $plan;
+   }
+
    ## -------------------------------------------------------------------------
    ## Private helpers
    ## -------------------------------------------------------------------------
 
-   ## Build the remote working directory path for this request
+   ## The directory a plan's job is staged in (candidate_plan()); '' for a plan made before plans
+   ## carried one, by code that staged every job in <workdir>/<database>-<request>.
+   private static function plan_job_directory( $plan )
+   {
+      $dir = is_array( $plan ) ? ( $plan[ 'job_directory' ] ?? '' ) : '';
+      return is_string( $dir ) ? $dir : '';
+   }
+
+   ## The directory this job is staged and submitted in: the frozen plan's (stage_planned()), else the
+   ## one this host's configuration gives now (submit(), which stages without a frozen plan).
+   private function job_directory( $cluster, $requestID )
+   {
+      $dir = self::plan_job_directory( $this->frozenPlan );
+      return $dir !== '' ? $dir : $this->workdir( $cluster, $requestID );
+   }
+
+   ## The directory a job was staged in by code whose plans carried none (plan_job_directory()): the
+   ## last "cd" line of the us3.slurm that staging wrote in the request's directory, the rule gridctl's
+   ## cleanup.php reads the job script by. The work area or the layout may have changed since, so it is
+   ## never worked out again. Throws when that script is gone or names no directory for this request:
+   ## track_accepted() then reports that the job's tracking still needs to be restored.
+   private function staged_job_directory( $requestID )
+   {
+      $jobid  = $this->data[ 'db' ][ 'name' ] . sprintf( "-%06d", $requestID );
+      $script = is_file( 'us3.slurm' ) ? (string) file_get_contents( 'us3.slurm' ) : '';
+      $dir    = preg_match_all( '#^cd ([A-Za-z0-9._/-]+)$#m', $script, $m ) ? end( $m[ 1 ] ) : '';
+      if ( basename( $dir ) !== $jobid )
+      {
+         throw new UnexpectedValueException( "the directory request $requestID was staged in is unknown: "
+            . ( $script === '' ? 'its job script us3.slurm is not in ' . getcwd()
+                               : 'the us3.slurm in ' . getcwd() . " changes into no directory named $jobid" ) );
+      }
+      return $dir;
+   }
+
+   ## Build the remote working directory path for this request. On a remote cluster it is
+   ## <workdir>/ultrascan/<submitting host>/<database>-<request>: LIMS hosts that share a
+   ## cluster account and its work area then never share a job directory, since two hosts
+   ## can have instances of the same name (ultrascan-tickets#1422). A local entry
+   ## ('localhost' => true) keeps <workdir>/<database>-<request>. gridctl's cleanup.php reads
+   ## the directory back from the script's "cd" line (HPCAnalysisResult.jobfile).
    private function workdir( $cluster, $requestID )
    {
       $jobid = $this->data[ 'db' ][ 'name' ] . sprintf( "-%06d", $requestID );
-      return rtrim( $this->grid[ $cluster ][ 'workdir' ], '/' ) . '/' . $jobid;
+      $base  = rtrim( $this->grid[ $cluster ][ 'workdir' ], '/' );
+      if ( $this->is_local_entry( $cluster ) ) {
+         return "$base/$jobid";
+      }
+      return "$base/ultrascan/" . $this->submit_host() . "/$jobid";
+   }
+
+   ## Whether $cluster's entry says 'localhost' => true, read as remote_exec reads it (a string
+   ## 'false' is not local).
+   private function is_local_entry( $cluster )
+   {
+      return remote_exec::localhost_flag( $this->grid[ $cluster ][ 'localhost' ] ?? false );
+   }
+
+   ## The LIMS host this job is submitted from: the host part of the instance's $org_site
+   ## (config.php, "<host>/<instance>"). Every submission path has loaded that config: dbinst's
+   ## pages (lib/submit_result.php, also when gridctl's submitone.php drives them) and gridctl's
+   ## dispatchone.php. The job's gateway id is not used: submitone.php sets it to the cluster's
+   ## name. '' when $org_site is unset, still the template's placeholder, or not a host name.
+   private function submit_host()
+   {
+      $host = strtolower( explode( '/', (string) ( $GLOBALS[ 'org_site' ] ?? '' ), 2 )[ 0 ] );
+      if ( $host === '' || strpos( $host, 'change-me' ) !== false ) {
+         return '';
+      }
+      return preg_match( '/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?\z/', $host ) ? $host : '';
    }
 
    ## Build the input tar filename for this request

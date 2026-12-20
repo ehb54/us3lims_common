@@ -303,7 +303,7 @@ $default_local_cluster = 'us3iab-node0';
 ##                     (letters, digits, '.', '_', '-' and '/' only; submission refuses any other)
 ##   sshport   int     SSH port
 ##   queue     string  Slurm partition
-##   maxtime   int     walltime limit in minutes; 0 means unlimited
+##   maxtime   int     walltime in minutes; 0 leaves estimates uncapped
 ##   ppn       int     task capacity per node
 ##   ppbj      int     tasks per base job
 ##   maxproc   int     maximum tasks per job
@@ -337,9 +337,11 @@ $default_local_cluster = 'us3iab-node0';
 ##   sharing              string  shared (jobs share nodes; a memory request from
 ##                               mempercore or a --mem directive is then required)
 ##                               or exclusive (whole nodes); unset keeps today's behavior
-##   usemaxtime           bool    use maxtime directly (0 emits 00:00:00)
-##                               local clusters use maxtime 0 with usemaxtime: no limit;
-##                               only national HPC entries request a walltime
+##   usemaxtime           bool    request maxtime directly (0 defaults to 2880 minutes)
+##   allow_unlimited      bool    true with usemaxtime=true and maxtime=0 requests
+##                               unlimited time, which can starve wide jobs
+##                               under backfill. Keep bf_window >= the longest
+##                               finite request on the cluster (both in minutes).
 ##   wall_override        int     fixed walltime in minutes unless usemaxtime is set
 ##                               estimates and overrides are capped by maxtime
 ##   prediction_cluster_name
@@ -551,7 +553,7 @@ $cluster_details =
          ,'workdir'            => '/home/us3/lims/work/'
          ,'sshport'            => 22
          ,'queue'              => 'batch'
-         ,'maxtime'            => 0
+         ,'maxtime'            => 2880
          ,'ppn'                => 8
          ,'ppbj'               => 8
          ,'maxproc'            => 8
@@ -569,7 +571,7 @@ $cluster_details =
          ,'sshport'            => 22
          ,'queue'              => 'normal'
          ,'status_script'      => '/home/us3/bin/status/slurm'
-         ,'maxtime'            => 0
+         ,'maxtime'            => 2880
          ,'ppn'                => 8
          ,'ppbj'               => 8
          ,'maxproc'            => 8

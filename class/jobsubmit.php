@@ -1141,11 +1141,17 @@ class jobsubmit
    {
       ## usemaxtime: skip computed estimate, use the configured cluster maximum
       if ( ! empty( $cfg[ 'usemaxtime' ] ) ) {
-         $max_time = (int) $cfg[ 'maxtime' ];
-         if ( $max_time === 0 )
+         $max_time = (int) ( $cfg[ 'maxtime' ] ?? 0 );
+         if ( $max_time === 0 && ( $cfg[ 'allow_unlimited' ] ?? false ) === true )
          {
             return [ "00:00:00", 999999, '' ];
-         }  ## maxtime=0 means no limit
+         }
+         // Older appliance configs pinned maxtime to zero. Keep these jobs
+         // inside the managed Slurm backfill window on upgrade.
+         if ( $max_time <= 0 )
+         {
+            $max_time = 2880;
+         }
          $hours    = (int)( $max_time / 60 );
          $mins     = (int)( $max_time % 60 );
          return [ sprintf( "%02d:%02d:00", $hours, $mins ), $max_time, '' ];
@@ -1158,7 +1164,7 @@ class jobsubmit
          $wall = (float) $cfg[ 'wall_override' ];
       }
 
-      ## Clamp to the cluster's queue limit; maxtime = 0 means unlimited
+      ## Clamp to the cluster's queue limit; maxtime = 0 leaves the estimate uncapped
       $note = '';
       $max_time = isset( $cfg[ 'maxtime' ] ) ? (int) $cfg[ 'maxtime' ] : 0;
       if ( $max_time > 0  &&  $wall > $max_time ) {
@@ -1166,6 +1172,7 @@ class jobsubmit
          $wall = (float) $max_time;
       }
 
+      $wall = max( 1, (int) $wall );  // Slurm treats zero minutes as unlimited.
       $hours    = (int)( $wall / 60 );
       $mins     = (int)( $wall % 60 );
       return [ sprintf( "%02d:%02d:00", $hours, $mins ), $hours * 60 + $mins, $note ];

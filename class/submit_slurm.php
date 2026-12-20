@@ -1237,7 +1237,7 @@ class submit_slurm extends jobsubmit
          $pool->release( $gfac );
       }
       if ( $res && mysqli_num_rows( $res ) === 0 )
-         throw new UnexpectedValueException( "gfac.analysis has no HPCAnalysisRequestID column, which this release needs"
+         throw new UnexpectedValueException( "the job-tracking database's analysis table has no HPCAnalysisRequestID column, which this release needs"
             . " to track a job; as root run php ~us3/lims/database/utils/uslims_upgrade.php --apply" );
    }
 
@@ -1342,12 +1342,12 @@ class submit_slurm extends jobsubmit
                        function ( $c ) { return "$c=?"; }, array_keys( $columns ) ) ), array_values( $columns ) );
          if ( ! $result && mysqli_errno( $gfac_link ) === 1054 ) {
             ## The column went after the request was staged: the ALTER needs no idle host, and the next repair tracks the job.
-            $this->message[] = "WARNING: job {$this->data['eprfile']}: gfac.analysis has no HPCAnalysisRequestID column, so the job is"
+            $this->message[] = "WARNING: job {$this->data['eprfile']}: the job-tracking database's analysis table has no HPCAnalysisRequestID column, so the job is"
                              . " not tracked. As root run mysql -u root -p -e 'ALTER TABLE `$globaldbname`.analysis ADD COLUMN"
                              . " HPCAnalysisRequestID int(11) DEFAULT NULL AFTER us3_db'; tracking resumes at the next repair";
             $ok = false;
          } elseif ( ! $result ) {
-            $this->message[] = "WARNING: job {$this->data['eprfile']}: gfac.analysis insert failed - job will not be tracked or "
+            $this->message[] = "WARNING: job {$this->data['eprfile']}: job-tracking record insert failed - job will not be tracked or "
                              . "cleaned up: " . mysqli_error( $gfac_link );
             $ok = false;
          }
